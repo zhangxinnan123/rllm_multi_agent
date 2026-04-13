@@ -11,7 +11,7 @@ from rllm.data.dataset import DatasetRegistry
 from rllm.engine.agent_execution_engine import AgentExecutionEngine
 from rllm.environments.tools.tool_env import ToolEnvironment
 from rllm.rewards.reward_fn import search_reward_fn
-from rllm.utils import save_trajectories
+from rllm.utils.compute_pass_at_k import save_trajectories
 
 
 def load_search_data(train_size=3000, test_size=100):

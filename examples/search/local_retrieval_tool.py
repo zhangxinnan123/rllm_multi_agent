@@ -96,9 +96,9 @@ class LocalRetrievalTool(Tool):
             content = result.get("document", {}).get("contents", "")
             score = result.get("score", 0.0)
 
-            # Truncate content if too long (keep first 300 characters)
-            if len(content) > 300:
-                content = content[:300] + "..."
+            # Truncate content if too long (keep first 500 characters)
+            # if len(content) > 500:
+                # content = content[:500] + "..."
 
             formatted_result = f"[Document {i}] (ID: {doc_id}, Score: {score:.3f})\n{content}\n"
             formatted_results.append(formatted_result)
@@ -184,3 +184,62 @@ def create_local_retrieval_tool(server_url: str = "http://127.0.0.1:8000", max_r
         LocalRetrievalTool instance
     """
     return LocalRetrievalTool(server_url=server_url, max_results=max_results)
+
+
+def to_langchain_tool(server_url: str = "http://127.0.0.1:8010", max_results: int = 10, timeout: float = 30.0):
+    """Create a LangChain StructuredTool that calls the retrieval server directly."""
+    try:
+        from langchain_core.tools import StructuredTool
+    except ImportError:
+        raise ImportError("langchain_core is required. Install with: pip install langchain-core") from None
+
+    client = httpx.Client(timeout=timeout)
+    _server_url = server_url.rstrip("/")
+
+    def retrieve_from_server(query: str, top_k: int = max_results) -> str:
+        """
+        Search for information using a dense retrieval server with Wikipedia corpus.
+
+        Args:
+            query: Search query to retrieve relevant documents
+            top_k: Number of results to return
+        """
+        try:
+            payload = {"query": query, "top_k": min(top_k, 50)}
+            response = client.post(f"{_server_url}/retrieve", json=payload)
+
+            if not response.is_success:
+                error_msg = f"Retrieval server error: {response.status_code}"
+                try:
+                    error_msg += f" - {response.json().get('error', 'Unknown error')}"
+                except Exception:
+                    error_msg += f" - {response.text}"
+                return f"Error: {error_msg}"
+
+            results = response.json().get("results", [])
+            if not results:
+                return "No relevant documents found for the query."
+
+            formatted_results = []
+            for i, result in enumerate(results[:max_results], 1):
+                doc_id = result.get("id", f"doc_{i}")
+                content = result.get("content", "")
+                score = result.get("score", 0.0)
+                if len(content) > 300:
+                    content = content[:300] + "..."
+                formatted_results.append(f"[Document {i}] (ID: {doc_id}, Score: {score:.3f})\n{content}\n")
+
+            return "\n".join(formatted_results)
+
+        except httpx.TimeoutException:
+            return f"Error: Request timeout after {timeout} seconds."
+        except httpx.ConnectError:
+            return f"Error: Could not connect to retrieval server at {_server_url}."
+        except Exception as e:
+            return f"Error: {str(e)}"
+
+    return StructuredTool.from_function(
+        func=retrieve_from_server,
+        name="local_search",
+        description="Search for information using a dense retrieval server with Wikipedia corpus",
+    )

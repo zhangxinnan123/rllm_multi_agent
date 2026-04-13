@@ -21,13 +21,19 @@ def prepare_hotpotqa_data(train_size=None, test_size=None):
         if max_size is not None:
             split_data = split_data.select(range(min(max_size, len(split_data))))
         print(split_data)
-        processed = [{"question": example["question"], "ground_truth": example["answer"], "data_source": "hotpotqa"} for example in split_data]
+        processed = [{"question": example["question"], "ground_truth": example["golden_answers"][0] if isinstance(example["golden_answers"], list) else example["golden_answers"], "data_source": "hotpotqa"} for example in split_data]
 
         print(f"Processed {len(processed)} examples")
         return processed
 
     print("Loading HotpotQA dataset...")
-    hotpot_dataset = load_dataset("hotpotqa/hotpot_qa", "distractor", trust_remote_code=True)
+    hotpot_dataset = load_dataset(
+        "parquet",
+        data_files={
+            "train": "/data/Search-R1/data/hotpotqa_search/train.parquet",
+            "validation": "/data/Search-R1/data/hotpotqa_search/test.parquet",
+        },
+    )
 
     train_processed = process_split(hotpot_dataset["train"], train_size)
     test_processed = process_split(hotpot_dataset["validation"], test_size)

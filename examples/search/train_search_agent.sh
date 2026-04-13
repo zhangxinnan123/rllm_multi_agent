@@ -1,17 +1,19 @@
 set -x
-
+export CUDA_VISIBLE_DEVICES=6,7
+export RLLM_ZMQ_PREFIX="/tmp/rl-colocate-zmq-$USER"
 export VLLM_ATTENTION_BACKEND=FLASH_ATTN
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:False"
 export VLLM_USE_V1=1
 export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
 export VLLM_ENGINE_ITERATION_TIMEOUT_S=100000000000
-
+export RETRIEVAL_SERVER_URL="http://127.0.0.1:8010"
 RLLM_DIR=$(python3 -c "import rllm; import os; print(os.path.dirname(os.path.dirname(rllm.__file__)))")
-
+export RAY_DEBUG_POST_MORTEM=1
 # Run the training script with the specified configuration
 python3 -m examples.search.train_search_agent \
     algorithm.adv_estimator=rloo \
-    data.train_batch_size=64 \
+    actor_rollout_ref.model.lora_rank=16 \
+    data.train_batch_size=2 \
     data.val_batch_size=128 \
     data.max_prompt_length=2048 \
     data.max_response_length=2048 \
@@ -31,13 +33,13 @@ python3 -m examples.search.train_search_agent \
     actor_rollout_ref.model.enable_gradient_checkpointing=True \
     actor_rollout_ref.actor.fsdp_config.param_offload=True \
     actor_rollout_ref.actor.fsdp_config.optimizer_offload=True \
-    actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
+    actor_rollout_ref.rollout.tensor_model_parallel_size=2 \
     actor_rollout_ref.rollout.name=vllm \
     actor_rollout_ref.rollout.mode="async" \
     actor_rollout_ref.rollout.enforce_eager=False \
     actor_rollout_ref.rollout.temperature=0.7 \
-    actor_rollout_ref.rollout.gpu_memory_utilization=0.85 \
-    actor_rollout_ref.rollout.n=8 \
+    actor_rollout_ref.rollout.gpu_memory_utilization=0.5 \
+    actor_rollout_ref.rollout.n=4 \
     actor_rollout_ref.rollout.val_kwargs.n=1 \
     actor_rollout_ref.rollout.val_kwargs.temperature=0.7 \
     actor_rollout_ref.rollout.val_kwargs.top_p=0.8 \
@@ -53,7 +55,7 @@ python3 -m examples.search.train_search_agent \
     trainer.project_name='deepscaler-agent' \
     trainer.experiment_name='7b-loop-drgrpo-search_agent' \
     trainer.val_before_train=False \
-    trainer.n_gpus_per_node=1\
+    trainer.n_gpus_per_node=2\
     trainer.nnodes=1 \
     trainer.save_freq=40 \
     trainer.test_freq=10 \

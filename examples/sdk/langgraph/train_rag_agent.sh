@@ -1,5 +1,5 @@
 set -x
-
+export CUDA_VISIBLE_DEVICES=6,7
 export VLLM_ATTENTION_BACKEND=FLASH_ATTN
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:False"
 export VLLM_USE_V1=1
@@ -53,7 +53,7 @@ python3 -m examples.sdk.langgraph.train_rag_agent \
     trainer.project_name='rag-agent' \
     trainer.experiment_name='langgraph-qwen4b-fp16' \
     trainer.val_before_train=False \
-    trainer.n_gpus_per_node=8 \
+    trainer.n_gpus_per_node=2 \
     trainer.nnodes=1 \
     trainer.save_freq=40 \
     trainer.test_freq=10 \

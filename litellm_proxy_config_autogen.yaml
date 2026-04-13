@@ -1,0 +1,21 @@
+litellm_settings:
+  drop_params: true
+  num_retries: 3
+  routing_strategy: simple-shuffle
+model_list:
+- litellm_params:
+    api_base: http://134.84.150.135:36025/v1
+    drop_params: true
+    model: hosted_vllm/Qwen/Qwen3-4B
+  model_info:
+    id: verl-replica-0
+    replica_rank: 0
+  model_name: Qwen/Qwen3-4B
+- litellm_params:
+    api_base: http://134.84.150.135:38241/v1
+    drop_params: true
+    model: hosted_vllm/Qwen/Qwen3-4B
+  model_info:
+    id: verl-replica-1
+    replica_rank: 1
+  model_name: Qwen/Qwen3-4B

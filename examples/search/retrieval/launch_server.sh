@@ -15,9 +15,9 @@
 #
 
 # Default values
-INDEX_PATH=${1:-"./search_data/prebuilt_indices/e5_Flat.index"}
-CORPUS_PATH=${2:-"./search_data/wikipedia/wiki-18.jsonl"}
-PORT=${3:-8000}
+INDEX_PATH=${1:-"/local1/data/Search-R1/data/e5_Flat.index"}
+CORPUS_PATH=${2:-"/local1/data/Search-R1/data/wiki-18.jsonl"}
+PORT=${3:-8010}
 
 echo "Starting dense retrieval server (Search-R1 style)..."
 echo "Index path: $INDEX_PATH"
@@ -43,8 +43,9 @@ fi
 # Configuration
 RETRIEVER_NAME="e5"
 RETRIEVER_MODEL="intfloat/e5-base-v2"
-TOPK=10
+TOPK=3
 BATCH_SIZE=512
+CUDA_VISIBLE_DEVICES=6,7
 GPU_ID=0
 LOG_LEVEL=${4:-"INFO"}  # Optional fourth argument: DEBUG, INFO, WARNING, ERROR
 
@@ -57,9 +58,9 @@ echo "  Batch size: $BATCH_SIZE"
 echo "  GPU ID: $GPU_ID"
 echo "  Log level: $LOG_LEVEL"
 echo ""
-
+# source activate /mnt/data1/zhan9359/envs/retriever
 # Start server
-python retrieval/server.py \
+CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES python retrieval/server.py \
     --index_path "$INDEX_PATH" \
     --corpus_path "$CORPUS_PATH" \
     --topk $TOPK \

@@ -181,7 +181,7 @@ async def run_search_agent(question: str, ground_truth: str = None, max_turns: i
 
         if timed_out:
             break
-
+    breakpoint()
     result = {
         "question": question,
         "final_answer": final_answer,
